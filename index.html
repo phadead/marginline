@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Calculate break-even CPA, break-even ROAS, and profit after ads from your per-order costs.">
+  <title>Marginline | E-commerce calculator</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172520;
+      --muted: #4e6259;
+      --line: #d9e2da;
+      --paper: #fff;
+      --background: #f1f5ef;
+      --forest: #173e32;
+      --lime: #d9f597;
+      --loss: #a53025;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--background);
+      color: var(--ink);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    button, input { font: inherit; }
+    .shell { width: min(1120px, calc(100% - 64px)); margin-inline: auto; }
+
+    header { background: var(--paper); border-bottom: 1px solid var(--line); }
+    .masthead { display: flex; align-items: center; gap: 10px; min-height: 66px; }
+    .brand { font-size: 1.125rem; font-weight: 800; letter-spacing: -.045em; }
+    .brand-mark {
+      width: 32px; height: 32px; border-radius: 9px; background: var(--forest);
+      display: flex; align-items: end; justify-content: center; gap: 3px; padding-bottom: 8px;
+    }
+    .brand-mark i { width: 3px; border-radius: 2px; background: var(--lime); }
+    .brand-mark i:nth-child(1) { height: 7px; }
+    .brand-mark i:nth-child(2) { height: 11px; }
+    .brand-mark i:nth-child(3) { height: 15px; }
+    .intro { padding: 41px 0 30px; }
+    h1, h2, h3, p, dl, dd { margin: 0; }
+    h1 { font-size: clamp(2.15rem, 5vw, 3.5rem); letter-spacing: -.066em; line-height: 1.06; }
+    .intro p { color: var(--muted); margin-top: 12px; line-height: 1.55; }
+
+    .dashboard {
+      display: grid; align-items: start; grid-template-columns: minmax(280px, .88fr) minmax(0, 1.32fr);
+      gap: 20px;
+    }
+    .card { border: 1px solid var(--line); border-radius: 18px; background: var(--paper); }
+    .inputs, .breakdown { padding: 23px; }
+    .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+    h2 { font-size: 1.24rem; letter-spacing: -.035em; }
+    .reset {
+      color: var(--forest); background: transparent; border: 1px solid var(--line);
+      font-size: .78rem; font-weight: 650; border-radius: 8px; padding: 6px 10px; cursor: pointer;
+    }
+    .reset:hover { background: var(--background); }
+    form { margin-top: 21px; }
+    fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+    fieldset + fieldset { margin-top: 16px; padding-top: 17px; border-top: 1px solid var(--line); }
+    .input-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 12px; }
+    .field { min-width: 0; }
+    label { font-size: .815rem; font-weight: 650; display: block; margin-bottom: 6px; }
+    .input-wrap { position: relative; }
+    .unit { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; font-size: .9rem; }
+    .unit.trailing { left: auto; right: 12px; }
+    input {
+      color: var(--ink); font-size: 1rem; font-variant-numeric: tabular-nums; background: #f8faf7;
+      width: 100%; height: 43px; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px;
+      appearance: textfield;
+    }
+    input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+    input.money { padding-left: 24px; }
+    input.percent { padding-right: 30px; }
+    input[aria-invalid="true"] { border-color: var(--loss); }
+    :focus-visible { outline: 2px solid #2c785a; outline-offset: 3px; }
+    .help { margin-top: 15px; color: var(--muted); font-size: .8rem; line-height: 1.5; }
+    .error { display: block; margin-top: 4px; color: var(--loss); font-size: .75rem; line-height: 1.35; }
+    .error:empty { display: none; }
+    .results { display: grid; gap: 14px; min-width: 0; }
+    .estimates {
+      background: var(--forest); color: #f4fcf7; border-radius: 18px;
+      padding: 23px; display: grid; gap: 16px;
+    }
+    .hero-result { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; }
+    .hero-label { color: #d9ebe0; font-size: .875rem; font-weight: 600; }
+    .hero-value {
+      color: var(--lime); display: block; font-size: clamp(1.65rem, 4.5vw, 3.3rem);
+      line-height: 1.05; letter-spacing: -.065em; font-weight: 750; margin-top: 5px;
+    }
+    .hero-value[data-long="true"] { font-size: clamp(1.275rem, 3vw, 2.25rem); }
+    .hero-value[data-loss="true"] { color: #ffd2c8; }
+    .order-count { border: 1px solid #759589; border-radius: 999px; padding: 5px 9px; color: #e1eee7; font-size: .75rem; white-space: nowrap; }
+    .metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .metrics > div { background: #245044; border-radius: 11px; padding: 12px; }
+    .metrics dt { color: #e3f0e8; font-size: .79rem; font-weight: 600; }
+    .metrics dd { font-size: clamp(1.28rem, 3vw, 1.95rem); font-weight: 730; letter-spacing: -.045em; margin-top: 3px; }
+    .metrics small { display: block; margin-top: 3px; font-size: .75rem; color: #d0e2d9; }
+    .numbers { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .notice { color: #ffd2c8; font-size: .8rem; }
+    .notice[hidden] { display: none; }
+
+    .roas { color: var(--muted); font-size: .83rem; }
+    .roas strong { color: var(--ink); }
+    .bar { display: flex; gap: 2px; height: 9px; margin: 16px 0 11px; border-radius: 10px; overflow: hidden; background: #edf1ed; }
+    .bar span { min-width: 0; }
+    .breakdown-row {
+      display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+      padding-block: 6px; font-size: .875rem;
+    }
+    .breakdown-row dt { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+    .breakdown-row dd { font-weight: 650; text-align: end; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+    .non-ad { background: #789586; }
+    .ads { background: #41775f; }
+    .profit { background: #b4d875; }
+    .profit[data-loss="true"] { background: #db7767; }
+    .net { border-top: 1px solid var(--line); margin-top: 5px; padding-top: 9px; }
+    .net dt { color: var(--ink); font-weight: 650; }
+    .net dd[data-loss="true"] { color: var(--loss); }
+
+    footer { padding: 22px 0 28px; color: var(--muted); font-size: .8rem; line-height: 1.5; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+    }
+    @media (max-width: 780px) {
+      .shell { width: min(600px, calc(100% - 36px)); }
+      .dashboard { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+      .intro { padding-top: 30px; }
+    }
+    @media (max-width: 400px) {
+      .inputs, .breakdown, .estimates { padding: 16px; }
+      .hero-result { grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="shell masthead">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="brand">Marginline</span>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="intro">
+      <h1>E-commerce calculator</h1>
+      <p>Find your break-even ad targets and estimate how much profit you keep after ads.</p>
+    </div>
+    <div class="dashboard">
+      <section class="card inputs" aria-labelledby="input-title">
+        <div class="section-heading">
+          <h2 id="input-title">Order inputs</h2>
+          <button class="reset" type="reset" form="calculator">Reset example</button>
+        </div>
+        <form id="calculator" aria-describedby="input-help" novalidate>
+          <fieldset>
+            <legend class="sr-only">Per-order revenue and costs</legend>
+            <div class="input-grid">
+              <div class="field">
+                <label for="revenue">Average order value</label>
+                <div class="input-wrap"><span class="unit" aria-hidden="true">$</span><input id="revenue" class="money" type="number" inputmode="decimal" min="0" max="1000000" step="0.01" value="80" required aria-describedby="revenue-error"></div>
+                <span class="error" id="revenue-error"></span>
+              </div>
+              <div class="field">
+                <label for="product">Product cost</label>
+                <div class="input-wrap"><span class="unit" aria-hidden="true">$</span><input id="product" class="money" type="number" inputmode="decimal" min="0" max="1000000" step="0.01" value="26" required aria-describedby="product-error"></div>
+                <span class="error" id="product-error"></span>
+              </div>
+              <div class="field">
+                <label for="shipping">Shipping cost</label>
+                <div class="input-wrap"><span class="unit" aria-hidden="true">$</span><input id="shipping" class="money" type="number" inputmode="decimal" min="0" max="1000000" step="0.01" value="7" required aria-describedby="shipping-error"></div>
+                <span class="error" id="shipping-error"></span>
+              </div>
+              <div class="field">
+                <label for="fees">Transaction fee</label>
+                <div class="input-wrap"><input id="fees" class="percent" type="number" inputmode="decimal" min="0" max="100" step="0.01" value="3" required aria-describedby="fees-error"><span class="unit trailing" aria-hidden="true">%</span></div>
+                <span class="error" id="fees-error"></span>
+              </div>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend class="sr-only">Advertising and order volume</legend>
+            <div class="input-grid">
+              <div class="field">
+                <label for="cpa">Ad cost per order</label>
+                <div class="input-wrap"><span class="unit" aria-hidden="true">$</span><input id="cpa" class="money" type="number" inputmode="decimal" min="0" max="1000000" step="0.01" value="24" required aria-describedby="cpa-error"></div>
+                <span class="error" id="cpa-error"></span>
+              </div>
+              <div class="field">
+                <label for="orders">Orders</label>
+                <div class="input-wrap"><input id="orders" type="number" inputmode="numeric" min="0" max="1000000" step="1" value="100" required aria-describedby="orders-error"></div>
+                <span class="error" id="orders-error"></span>
+              </div>
+            </div>
+          </fieldset>
+          <p class="help" id="input-help">Enter amounts in USD per order. The transaction fee is a percentage of the order value.</p>
+        </form>
+        <noscript><p class="help">Enable JavaScript to calculate results.</p></noscript>
+      </section>
+
+      <section class="results" aria-labelledby="result-title">
+        <div class="estimates">
+          <h2 id="result-title">Profit &amp; break-even</h2>
+          <div class="hero-result">
+            <div>
+              <p class="hero-label">Total profit after ads</p>
+              <strong class="hero-value numbers" id="total-profit">—</strong>
+            </div>
+            <span class="order-count" id="order-count" hidden></span>
+          </div>
+          <dl class="metrics">
+            <div>
+              <dt>Break-even CPA</dt>
+              <dd class="numbers" id="break-even-cpa">—</dd>
+              <small>Max ad cost per order</small>
+            </div>
+            <div>
+              <dt>Break-even ROAS</dt>
+              <dd class="numbers" id="break-even-roas">—</dd>
+              <small>Revenue per $1 of ads</small>
+            </div>
+          </dl>
+          <p class="notice" id="notice" hidden></p>
+        </div>
+        <div class="card breakdown">
+          <div class="section-heading">
+            <h2>Per-order breakdown</h2>
+            <p class="roas">ROAS at this CPA <strong class="numbers" id="actual-roas">—</strong></p>
+          </div>
+          <div class="bar" aria-hidden="true">
+            <span id="cost-bar" class="non-ad"></span>
+            <span id="ad-bar" class="ads"></span>
+            <span id="profit-bar" class="profit"></span>
+          </div>
+          <dl>
+            <div class="breakdown-row"><dt>Order revenue</dt><dd class="numbers" id="order-revenue">—</dd></div>
+            <div class="breakdown-row"><dt><span class="dot non-ad"></span>Product, shipping &amp; fees</dt><dd class="numbers" id="order-costs">—</dd></div>
+            <div class="breakdown-row"><dt><span class="dot ads"></span>Ad cost</dt><dd class="numbers" id="order-ads">—</dd></div>
+            <div class="breakdown-row net"><dt><span class="dot profit" id="profit-dot"></span>Profit after ads</dt><dd class="numbers" id="order-profit">—</dd></div>
+          </dl>
+        </div>
+        <p class="sr-only" id="result-summary" role="status" aria-atomic="true"></p>
+      </section>
+    </div>
+    <footer>Estimates cover the costs entered above. Fixed overhead, taxes, and refunds are excluded.</footer>
+  </main>
+  <script id="calculator-logic">
+    'use strict';
+
+    function calculate({ revenue, product, shipping, fees, cpa, orders }) {
+      // Money is in cents, and the fee rate is in basis points (3% = 300).
+      const fee = Math.round(revenue * fees / 10000);
+      const nonAdCosts = product + shipping + fee;
+      const marginBeforeAds = revenue - nonAdCosts;
+      const profitPerOrder = marginBeforeAds - cpa;
+
+      return {
+        nonAdCosts,
+        breakEvenCpa: marginBeforeAds >= 0 ? marginBeforeAds : null,
+        breakEvenRoas: marginBeforeAds > 0 ? revenue / marginBeforeAds : null,
+        actualRoas: cpa > 0 ? revenue / cpa : null,
+        profitPerOrder,
+        totalProfit: profitPerOrder * orders || 0
+      };
+    }
+  </script>
+  <script>
+    'use strict';
+
+    const form = document.getElementById('calculator');
+    const fields = [...form.querySelectorAll('input')];
+    const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+    const ratio = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const count = new Intl.NumberFormat('en-US');
+    const outputIds = [
+      'total-profit', 'break-even-cpa', 'break-even-roas', 'actual-roas',
+      'order-revenue', 'order-costs', 'order-ads', 'order-profit'
+    ];
+
+    function item(id) {
+      return document.getElementById(id);
+    }
+
+    function fieldError(field, scale) {
+      if (field.validity.badInput) return 'Enter a valid number.';
+      if (field.validity.valueMissing) return 'Enter a value.';
+      if (field.validity.rangeUnderflow || field.validity.rangeOverflow) {
+        return 'Enter 0 to ' + count.format(Number(field.max)) + '.';
+      }
+      if (field.validity.stepMismatch) {
+        return scale === 1 ? 'Enter a whole number.' : 'Use up to two decimal places.';
+      }
+      return '';
+    }
+
+    function showMoney(cents) {
+      return cents === null ? '—' : currency.format(cents / 100);
+    }
+
+    function showRatio(value) {
+      return value === null ? '—' : ratio.format(value) + '×';
+    }
+
+    function paintBar(costs, ads, profit) {
+      const loss = profit < 0;
+      // On a loss, show the cost split. The signed loss appears in the table.
+      for (const [id, value] of [
+        ['cost-bar', costs], ['ad-bar', ads], ['profit-bar', Math.max(0, profit)]
+      ]) {
+        const segment = item(id);
+        segment.style.flexGrow = value;
+        segment.hidden = value === 0;
+      }
+      item('profit-dot').dataset.loss = loss;
+      item('order-profit').dataset.loss = loss;
+    }
+
+    function update(changedField) {
+      const inputs = {};
+      let valid = true;
+
+      for (const field of fields) {
+        const scale = field.id === 'orders' ? 1 : 100;
+        const error = fieldError(field, scale);
+        // Clear stale results immediately, but wait until blur to flag a blank input.
+        const visibleError = field === changedField && field.value === '' && !field.validity.badInput ? '' : error;
+        item(field.id + '-error').textContent = visibleError;
+        field.setAttribute('aria-invalid', String(Boolean(visibleError)));
+        valid = valid && !error;
+        inputs[field.id] = Math.round(field.valueAsNumber * scale);
+      }
+
+      const total = item('total-profit');
+      const orderCount = item('order-count');
+      const notice = item('notice');
+      const summary = item('result-summary');
+      if (!valid) {
+        for (const id of outputIds) item(id).textContent = '—';
+        total.dataset.loss = false;
+        total.dataset.long = false;
+        orderCount.hidden = true;
+        notice.hidden = true;
+        paintBar(0, 0, 0);
+        summary.textContent = 'Enter valid order inputs to see estimates.';
+        return;
+      }
+
+      const result = calculate(inputs);
+      const values = [
+        showMoney(result.totalProfit), showMoney(result.breakEvenCpa), showRatio(result.breakEvenRoas),
+        result.actualRoas === null ? 'No ad spend' : showRatio(result.actualRoas),
+        showMoney(inputs.revenue), showMoney(result.nonAdCosts),
+        showMoney(inputs.cpa), showMoney(result.profitPerOrder)
+      ];
+      for (const [index, id] of outputIds.entries()) item(id).textContent = values[index];
+
+      total.dataset.loss = result.totalProfit < 0;
+      total.dataset.long = total.textContent.length > 13;
+      orderCount.textContent = count.format(inputs.orders) + (inputs.orders === 1 ? ' order' : ' orders');
+      orderCount.hidden = false;
+      paintBar(result.nonAdCosts, inputs.cpa, result.profitPerOrder);
+
+      notice.hidden = result.breakEvenRoas !== null;
+      notice.textContent = result.breakEvenCpa === null
+        ? 'Order costs exceed revenue before ads. Break-even is unattainable.'
+        : 'Revenue covers order costs exactly. Only zero ad spend breaks even.';
+      const targets = result.breakEvenRoas === null ? notice.textContent
+        : 'Break-even CPA ' + values[1] + '. Break-even ROAS ' + values[2] + '.';
+      summary.textContent = 'Total profit after ads ' + values[0] + '. ' + targets;
+    }
+
+    form.addEventListener('input', event => update(event.target));
+    form.addEventListener('focusout', () => update());
+    form.addEventListener('reset', () => queueMicrotask(() => update()));
+    form.addEventListener('submit', event => event.preventDefault());
+    update();
+  </script>
+</body>
+</html>
